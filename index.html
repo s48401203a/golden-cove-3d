@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Golden Cove — 超写实海滩 · Three.js WebGL2 GLSL</title>
+  <style>
+    :root {
+      --ink: #faf3e8;
+      --ink-2: rgba(250, 243, 232, 0.78);
+      --ink-3: rgba(250, 243, 232, 0.56);
+      --sun: #ffb870;
+      --sun-dim: rgba(255, 184, 112, 0.22);
+      --panel: rgba(12, 16, 22, 0.58);
+      --line: rgba(255, 240, 220, 0.16);
+      --serif: "Iowan Old Style", "Palatino Linotype", "Songti SC", Georgia, serif;
+      --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0f16;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    #app {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      outline: none;
+    }
+    canvas:active { cursor: grabbing; }
+
+    .scrim {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(62% 46% at 0% 0%, rgba(6, 10, 18, 0.72) 0%, rgba(6, 10, 18, 0.36) 44%, rgba(6, 10, 18, 0) 76%),
+        linear-gradient(to top, rgba(8, 12, 18, 0.45) 0%, rgba(8, 12, 18, 0) 24%);
+      transition: opacity 0.35s ease;
+    }
+
+    .hud { transition: opacity 0.35s ease, transform 0.35s ease; }
+    body.hud-hidden .hud,
+    body.hud-hidden .scrim {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-card {
+      position: fixed;
+      top: 28px;
+      left: 32px;
+      max-width: 372px;
+      pointer-events: none;
+      text-shadow: 0 2px 16px rgba(4, 8, 16, 0.82), 0 1px 4px rgba(4, 8, 16, 0.75);
+    }
+    .kicker {
+      margin: 0 0 8px;
+      font: 600 11px/1 var(--mono);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sun);
+    }
+    .title-card h1 {
+      margin: 0 0 10px;
+      font: 400 34px/1.08 var(--serif);
+      letter-spacing: -0.015em;
+    }
+    .title-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .stats-pill {
+      position: fixed;
+      top: 28px;
+      right: 28px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      font: 500 11px/1 var(--mono);
+      color: var(--ink-2);
+      letter-spacing: 0.03em;
+    }
+    .stats-pill strong { color: var(--ink); font-weight: 600; }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #6ee7b7;
+      box-shadow: 0 0 8px #6ee7b7;
+    }
+
+    .panel {
+      position: fixed;
+      left: 28px;
+      bottom: 28px;
+      width: 332px;
+      padding: 16px 18px 14px;
+      border-radius: 16px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      box-shadow: 0 20px 54px -18px rgba(0, 0, 0, 0.62);
+      font-size: 12.5px;
+    }
+    .panel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+    }
+    .panel-row:first-child { border-top: 0; padding-top: 0; }
+    .panel-label {
+      color: var(--ink-2);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 9px;
+      background: rgba(255, 240, 220, 0.08);
+    }
+    .seg button {
+      appearance: none;
+      border: 0;
+      border-radius: 7px;
+      padding: 5px 9px;
+      background: transparent;
+      color: var(--ink-2);
+      font: 500 11.5px/1.2 var(--sans);
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+    }
+    .seg button:hover { color: var(--ink); }
+    .seg button.active {
+      background: var(--ink);
+      color: #141922;
+    }
+
+    .views-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+    .view-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 6px 8px;
+      background: rgba(255, 240, 220, 0.05);
+      color: var(--ink-2);
+      font: 500 11.5px/1.2 var(--sans);
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: center;
+    }
+    .view-btn:hover {
+      background: rgba(255, 240, 220, 0.13);
+      color: var(--ink);
+    }
+    .view-btn.active {
+      border-color: var(--sun);
+      background: var(--sun-dim);
+      color: var(--ink);
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    .range-wrap input[type="range"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 132px;
+      height: 18px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .range-wrap input[type="range"]::-webkit-slider-runnable-track {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 240, 220, 0.24);
+    }
+    .range-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      margin-top: -5.5px;
+      border-radius: 50%;
+      background: var(--ink);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    }
+    .range-wrap output {
+      min-width: 36px;
+      text-align: right;
+      font: 500 11px/1 var(--mono);
+      color: var(--ink-2);
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font: 11px/1.4 var(--mono);
+      color: var(--ink-3);
+    }
+
+    .hud-toggle {
+      position: fixed;
+      right: 28px;
+      bottom: 28px;
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 14px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink-2);
+      font: 500 11.5px/1 var(--mono);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .hud-toggle:hover {
+      color: var(--ink);
+      border-color: rgba(255, 240, 220, 0.35);
+    }
+
+    @media (max-width: 720px) {
+      .title-card { top: 16px; left: 16px; max-width: 260px; }
+      .title-card h1 { font-size: 26px; }
+      .title-card p { display: none; }
+      .panel { left: 14px; right: 14px; bottom: 14px; width: auto; }
+      .stats-pill { top: 16px; right: 14px; }
+      .hud-toggle { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene-canvas" aria-label="超写实海滩 3D 交互场景"></canvas>
+  </div>
+  <div class="scrim"></div>
+
+  <header class="title-card hud">
+    <p class="kicker">Three.js · WebGL2 · GLSL</p>
+    <h1>Golden Cove</h1>
+    <p>融合 Gerstner 逐像素海浪、浅滩焦散湿沙反射、海蚀岩崖、程序化棕榈木栈桥与遮挡驱动丁达尔体积光。</p>
+  </header>
+
+  <div class="stats-pill hud" aria-live="polite">
+    <span class="dot"></span>
+    <span id="stat-fps">-- FPS</span>
+    <span>·</span>
+    <strong id="stat-res">--</strong>
+  </div>
+
+  <aside class="panel hud" aria-label="场景控制面板">
+    <div class="panel-row">
+      <span class="panel-label">时段光照</span>
+      <div class="seg" id="time-presets" role="group" aria-label="时段光照">
+        <button type="button" data-time="golden" class="active">黄金时刻</button>
+        <button type="button" data-time="sunset">日落晚霞</button>
+        <button type="button" data-time="noon">正午碧海</button>
+      </div>
+    </div>
+
+    <div class="panel-row" style="flex-direction: column; align-items: stretch; gap: 7px;">
+      <span class="panel-label">镜头视角（快捷键 1–4）</span>
+      <div class="views-grid" id="camera-presets">
+        <button type="button" class="view-btn active" data-view="shoreline">1 · 湿沙海岸线</button>
+        <button type="button" class="view-btn" data-view="rays">2 · 椰影丁达尔光</button>
+        <button type="button" class="view-btn" data-view="pier">3 · 木栈桥与浅浪</button>
+        <button type="button" class="view-btn" data-view="aerial">4 · 高空俯瞰海湾</button>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span class="panel-label">太阳高度</span>
+      <div class="range-wrap">
+        <input id="ctrl-sun-elev" type="range" min="4" max="48" step="0.5" value="11.5" />
+        <output id="out-sun-elev">11.5°</output>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span class="panel-label">丁达尔光强</span>
+      <div class="range-wrap">
+        <input id="ctrl-rays" type="range" min="0" max="1.6" step="0.05" value="0.95" />
+        <output id="out-rays">0.95</output>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span class="panel-label">海况浪高</span>
+      <div class="range-wrap">
+        <input id="ctrl-sea" type="range" min="0.4" max="1.5" step="0.05" value="0.90" />
+        <output id="out-sea">0.90</output>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span class="panel-label">渲染精度</span>
+      <div class="seg" id="scale-presets" role="group" aria-label="渲染精度">
+        <button type="button" data-scale="auto" class="active">Auto</button>
+        <button type="button" data-scale="2">Fixed 200%</button>
+      </div>
+    </div>
+
+    <p class="hint">左键拖拽旋转 · 滚轮缩放 · 右键平移 · H 键隐显面板</p>
+  </aside>
+
+  <button type="button" class="hud-toggle" id="btn-hud">隐藏面板 (H)</button>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
