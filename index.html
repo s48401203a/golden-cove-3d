@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Golden Cove — 超写实海滩 · Three.js WebGL2 GLSL</title>
+  <style>:root{--ink:#faf3e8;--ink-2:#faf3e8c7;--ink-3:#faf3e88f;--sun:#ffb870;--sun-dim:#ffb87038;--panel:#0c101694;--line:#fff0dc29;--serif:"Iowan Old Style", "Palatino Linotype", "Songti SC", Georgia, serif;--sans:ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;--mono:ui-monospace, "SF Mono", Menlo, monospace}*{box-sizing:border-box}html,body{width:100%;height:100%;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;background:#0a0f16;margin:0;overflow:hidden}#app{width:100vw;height:100vh;position:fixed;inset:0}canvas{cursor:grab;outline:none;width:100%;height:100%;display:block}canvas:active{cursor:grabbing}.scrim{pointer-events:none;background:radial-gradient(62% 46% at 0 0,#060a12b8 0%,#060a125c 44%,#060a1200 76%),linear-gradient(#080c1200 76%,#080c1273 100%);transition:opacity .35s;position:fixed;inset:0}.hud{transition:opacity .35s,transform .35s}body.hud-hidden .hud,body.hud-hidden .scrim{opacity:0;pointer-events:none}.title-card{pointer-events:none;text-shadow:0 2px 16px #040810d1,0 1px 4px #040810bf;max-width:372px;position:fixed;top:28px;left:32px}.kicker{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--sun);margin:0 0 8px}.title-card h1{font:400 34px/1.08 var(--serif);letter-spacing:-.015em;margin:0 0 10px}.title-card p{color:var(--ink-2);margin:0;font-size:13px;line-height:1.55}.stats-pill{background:var(--panel);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);font:500 11px/1 var(--mono);color:var(--ink-2);letter-spacing:.03em;border-radius:999px;align-items:center;gap:10px;padding:8px 14px;display:flex;position:fixed;top:28px;right:28px}.stats-pill strong{color:var(--ink);font-weight:600}.dot{background:#6ee7b7;border-radius:50%;width:6px;height:6px;box-shadow:0 0 8px #6ee7b7}.panel{background:var(--panel);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:16px;width:332px;padding:16px 18px 14px;font-size:12.5px;position:fixed;bottom:28px;left:28px;box-shadow:0 20px 54px -18px #0000009e}.panel-row{border-top:1px solid var(--line);justify-content:space-between;align-items:center;gap:12px;padding:8px 0;display:flex}.panel-row:first-child{border-top:0;padding-top:0}.panel-label{color:var(--ink-2);white-space:nowrap;font-size:12px}.seg{background:#fff0dc14;border-radius:9px;gap:2px;padding:2px;display:inline-flex}.seg button{appearance:none;color:var(--ink-2);font:500 11.5px/1.2 var(--sans);cursor:pointer;background:0 0;border:0;border-radius:7px;padding:5px 9px;transition:background .18s,color .18s}.seg button:hover{color:var(--ink)}.seg button.active{background:var(--ink);color:#141922}.views-grid{grid-template-columns:repeat(2,1fr);gap:6px;width:100%;display:grid}.view-btn{appearance:none;border:1px solid var(--line);color:var(--ink-2);font:500 11.5px/1.2 var(--sans);cursor:pointer;text-align:center;background:#fff0dc0d;border-radius:9px;padding:6px 8px;transition:all .18s}.view-btn:hover{color:var(--ink);background:#fff0dc21}.view-btn.active{border-color:var(--sun);background:var(--sun-dim);color:var(--ink)}.range-wrap{flex:1;justify-content:flex-end;align-items:center;gap:8px;display:flex}.range-wrap input[type=range]{appearance:none;cursor:pointer;background:0 0;width:132px;height:18px}.range-wrap input[type=range]::-webkit-slider-runnable-track{background:#fff0dc3d;border-radius:2px;height:3px}.range-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;background:var(--ink);border-radius:50%;width:14px;height:14px;margin-top:-5.5px;box-shadow:0 1px 6px #00000080}.range-wrap output{text-align:right;min-width:36px;font:500 11px/1 var(--mono);color:var(--ink-2)}.hint{border-top:1px solid var(--line);font:11px/1.4 var(--mono);color:var(--ink-3);margin:8px 0 0;padding-top:8px}.hud-toggle{appearance:none;border:1px solid var(--line);background:var(--panel);-webkit-backdrop-filter:blur(12px);color:var(--ink-2);font:500 11.5px/1 var(--mono);cursor:pointer;border-radius:999px;padding:8px 14px;transition:all .2s;position:fixed;bottom:28px;right:28px}.hud-toggle:hover{color:var(--ink);border-color:#fff0dc59}@media (max-width:720px){.title-card{max-width:260px;top:16px;left:16px}.title-card h1{font-size:26px}.title-card p{display:none}.panel{width:auto;bottom:14px;left:14px;right:14px}.stats-pill{top:16px;right:14px}.hud-toggle{display:none}}</style>
+  <script type="module" crossorigin src="./assets/index-MX6Y-1xU.js"></script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene-canvas" aria-label="超写实海滩 3D 交互场景"></canvas>
+  </div>
+  <div class="scrim"></div>
+
+  <header class="title-card hud">
+    <p class="kicker">Three.js · WebGL2 · GLSL</p>
+    <h1>Golden Cove</h1>
+    <p>融合 Gerstner 逐像素海浪、浅滩焦散湿沙反射、海蚀岩崖、程序化棕榈木栈桥与遮挡驱动丁达尔体积光。</p>
+  </header>
+
+  <div class="stats-pill hud" aria-live="polite">
+    <span class="dot"></span>
+    <span id="stat-fps">-- FPS</span>
+    <span>·</span>
+    <strong id="stat-res">--</strong>
+  </div>
+
+  <aside class="panel hud" aria-label="场景控制面板">
+    <div class="panel-row">
+      <span class="panel-label">时段光照</span>
+      <div class="seg" id="time-presets" role="group" aria-label="时段光照">
+        <button type="button" data-time="golden" class="active">黄金时刻</button>
+        <button type="button" data-time="sunset">日落晚霞</button>
+        <button type="button" data-time="noon">正午碧海</button>
+      </div>
+    </div>
+
+    <div class="panel-row" style="flex-direction: column; align-items: stretch; gap: 7px;">
+      <span class="panel-label">镜头视角（快捷键 1–4）</span>
+      <div class="views-grid" id="camera-presets">
+        <button type="button" class="view-btn active" data-view="shoreline">1 · 湿沙海岸线</button>
+        <button type="button" class="view-btn" data-view="rays">2 · 椰影丁达尔光</button>
+        <button type="button" class="view-btn" data-view="pier">3 · 木栈桥与浅浪</button>
+        <button type="button" class="view-btn" data-view="aerial">4 · 高空俯瞰海湾</button>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span class="panel-label">太阳高度</span>
+      <div class="range-wrap">
+        <input id="ctrl-sun-elev" type="range" min="4" max="48" step="0.5" value="11.5" />
+        <output id="out-sun-elev">11.5°</output>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span class="panel-label">丁达尔光强</span>
+      <div class="range-wrap">
+        <input id="ctrl-rays" type="range" min="0" max="1.6" step="0.05" value="0.95" />
+        <output id="out-rays">0.95</output>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span class="panel-label">海况浪高</span>
+      <div class="range-wrap">
+        <input id="ctrl-sea" type="range" min="0.4" max="1.5" step="0.05" value="0.90" />
+        <output id="out-sea">0.90</output>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <span class="panel-label">渲染精度</span>
+      <div class="seg" id="scale-presets" role="group" aria-label="渲染精度">
+        <button type="button" data-scale="auto" class="active">Auto</button>
+        <button type="button" data-scale="2">Fixed 200%</button>
+      </div>
+    </div>
+
+    <p class="hint">左键拖拽旋转 · 滚轮缩放 · 右键平移 · H 键隐显面板</p>
+  </aside>
+
+  <button type="button" class="hud-toggle" id="btn-hud">隐藏面板 (H)</button>
+
+</body>
+</html>
